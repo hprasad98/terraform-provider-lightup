@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hprasad98/lightup-go"
 	"github.com/hprasad98/lightup-go/client"
 )
@@ -230,6 +231,12 @@ func (r *DatasourcesResource) Read(ctx context.Context, req resource.ReadRequest
 	}
 
 	source, err := r.client.Source.GetSource(ctx, data.WorkspaceID.ValueString(), data.UUID.ValueString())
+	if isNotFound(err) {
+		// Deleted outside Terraform: drop it so the next plan creates it again.
+		tflog.Warn(ctx, "datasource not found, removing it from state", map[string]interface{}{"datasource_id": data.UUID.ValueString()})
+		resp.State.RemoveResource(ctx)
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Error Reading Datasource", fmt.Sprintf("Could not read datasource %s: %s", data.UUID.ValueString(), err))
 		return
@@ -340,7 +347,7 @@ func (r *DatasourcesResource) Delete(ctx context.Context, req resource.DeleteReq
 	}
 
 	err := r.client.Source.DeleteSource(ctx, data.WorkspaceID.ValueString(), data.UUID.ValueString())
-	if err != nil {
+	if err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Error Deleting Datasource", fmt.Sprintf("Could not delete datasource %s: %s", data.UUID.ValueString(), err))
 		return
 	}
