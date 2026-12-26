@@ -1,3 +1,10 @@
+## 0.1.1 (Unreleased)
+
+BUG FIXES:
+
+* `lightup_workspace`: creating a workspace without `icon_id` no longer fails with "Provider produced inconsistent result".
+* `lightup_workspace` and `lightup_datasource`: one deleted outside Terraform is planned for creation again, and destroying it no longer fails. Other read errors are still reported.
+
 ## 0.1.0 (December 26, 2026)
 
 First release.

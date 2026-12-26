@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hprasad98/lightup-go"
 )
 
@@ -146,7 +147,7 @@ func (r *WorkspaceResource) Create(ctx context.Context, req resource.CreateReque
 	data.ID = types.StringValue(result.UUID)
 	data.Name = types.StringValue(result.Name)
 	data.Description = types.StringValue(result.Description)
-	data.IconID = types.StringValue(result.IconID)
+	data.IconID = nullableString(result.IconID)
 	data.Active = types.BoolValue(result.Active)
 	data.CreatedAt = types.Int64Value(result.CreatedAt)
 
@@ -186,6 +187,12 @@ func (r *WorkspaceResource) Read(ctx context.Context, req resource.ReadRequest, 
 
 	// Get workspace from API
 	workspace, err := r.client.Workspace.GetWorkspace(ctx, data.ID.ValueString())
+	if isNotFound(err) {
+		// Deleted outside Terraform: drop it so the next plan creates it again.
+		tflog.Warn(ctx, "workspace not found, removing it from state", map[string]interface{}{"workspace_id": data.ID.ValueString()})
+		resp.State.RemoveResource(ctx)
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read workspace, got error: %s", err))
 		return
@@ -194,7 +201,7 @@ func (r *WorkspaceResource) Read(ctx context.Context, req resource.ReadRequest, 
 	// Update state with fresh data
 	data.Name = types.StringValue(workspace.Name)
 	data.Description = types.StringValue(workspace.Description)
-	data.IconID = types.StringValue(workspace.IconID)
+	data.IconID = nullableString(workspace.IconID)
 	data.Active = types.BoolValue(workspace.Active)
 	data.CreatedAt = types.Int64Value(workspace.CreatedAt)
 
@@ -255,7 +262,7 @@ func (r *WorkspaceResource) Update(ctx context.Context, req resource.UpdateReque
 	// Update state with fresh data
 	data.Name = types.StringValue(result.Name)
 	data.Description = types.StringValue(result.Description)
-	data.IconID = types.StringValue(result.IconID)
+	data.IconID = nullableString(result.IconID)
 	data.Active = types.BoolValue(result.Active)
 	data.CreatedAt = types.Int64Value(result.CreatedAt)
 
@@ -295,7 +302,7 @@ func (r *WorkspaceResource) Delete(ctx context.Context, req resource.DeleteReque
 
 	// Delete workspace
 	err := r.client.Workspace.DeleteWorkspace(ctx, data.ID.ValueString())
-	if err != nil {
+	if err != nil && !isNotFound(err) {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete workspace, got error: %s", err))
 		return
 	}
