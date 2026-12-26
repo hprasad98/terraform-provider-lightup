@@ -16,9 +16,41 @@ The provider allows you to manage Lightup resources such as:
 ## Requirements
 
 - [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.0
-- [Go](https://golang.org/doc/install) >= 1.25.8
+- [Go](https://golang.org/doc/install) >= 1.25.8, only to build from source
+
+## Installing the provider
+
+The provider is not on the Terraform Registry. Each version is a [GitHub release](../../releases) with a zip for each operating system and CPU.
+
+1. Download the zip for your system from the release, for example `terraform-provider-lightup_0.1.0_linux_amd64.zip`. Check it against the release's `SHA256SUMS` file.
+1. Put the zip, still zipped, in your Terraform plugins folder:
+
+   | System | Folder |
+   |---|---|
+   | Windows | `%APPDATA%\terraform.d\plugins\registry.terraform.io\hprasad98\lightup\` |
+   | macOS and Linux | `~/.terraform.d/plugins/registry.terraform.io/hprasad98/lightup/` |
+
+1. Require the provider in your configuration and run `terraform init`:
+
+   ```terraform
+   terraform {
+     required_providers {
+       lightup = {
+         source  = "hprasad98/lightup"
+         version = "~> 0.1"
+       }
+     }
+   }
+   ```
+
+`terraform init` reports the provider as `unauthenticated`, because the releases are not signed yet.
+
+- **Other systems:** the lock file records a checksum only for the system you ran `terraform init` on. If your team or CI uses other systems, put their zips in the same folder and run, for example, `terraform providers lock -fs-mirror=<plugins folder> -platform=linux_amd64 -platform=windows_amd64`.
+- **Custom CLI configuration:** if your `.terraformrc` or `terraform.rc` has a `provider_installation` block, Terraform does not look in the plugins folder by itself. Add a `filesystem_mirror` block for that folder with `include = ["registry.terraform.io/hprasad98/lightup"]`.
 
 ## Building The Provider
+
+To build from source instead:
 
 1. Clone the repository
 1. Enter the repository directory
