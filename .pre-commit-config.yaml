@@ -1,0 +1,99 @@
+# Pre-commit hooks for terraform-provider-lightup.
+# Setup:   pip install pre-commit   (or: uv tool install pre-commit), then: make hooks
+# Run all: make pre-commit          (or: pre-commit run --all-files)
+# Update:  pre-commit autoupdate
+minimum_pre_commit_version: "3.2.0"
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+
+# Generated docs are rewritten by `make generate` and diffed in CI, so hooks must not touch them.
+exclude: ^docs/
+
+repos:
+  # General file hygiene
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      # PowerShell scripts keep CRLF (see .gitattributes).
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        exclude: \.(ps1|bat|cmd)$
+      - id: end-of-file-fixer
+        exclude: \.(ps1|bat|cmd)$
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: \.(ps1|bat|cmd)$
+      - id: check-yaml
+      - id: check-json
+        # VS Code files are JSON with comments.
+        exclude: ^\.vscode/
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+
+  # Secrets in staged changes
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Go: format, lint, config check
+  - repo: https://github.com/golangci/golangci-lint
+    rev: v2.16.0
+    hooks:
+      - id: golangci-lint-config-verify
+      - id: golangci-lint-fmt
+      - id: golangci-lint-full
+
+  - repo: local
+    hooks:
+      # Go: module hygiene and tests
+      - id: go-mod-tidy
+        name: go mod tidy
+        entry: go mod tidy -diff
+        language: system
+        files: (\.go|go\.mod|go\.sum)$
+        pass_filenames: false
+      - id: go-test
+        name: go test
+        entry: go test ./...
+        language: system
+        files: \.go$
+        pass_filenames: false
+        stages: [pre-push]
+      # Terraform: format the examples
+      - id: terraform-fmt
+        name: terraform fmt
+        entry: terraform fmt -check -diff
+        language: system
+        files: \.tf$
+      # Keep names and values listed in .git/info/forbidden-terms out of the repo.
+      # That file is not tracked, so the terms themselves never enter the history.
+      - id: forbidden-terms
+        name: forbidden terms
+        entry: scripts/check-forbidden-terms.sh
+        language: script
+        exclude: ^go\.sum$
+
+  # GitHub Actions workflows
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
+  # Shell scripts
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+        # Example snippets are pasted into the generated docs, so they take no shebang.
+        exclude: ^examples/
+
+  # Commit messages: Conventional Commits (feat:, fix:, docs:, ...)
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]

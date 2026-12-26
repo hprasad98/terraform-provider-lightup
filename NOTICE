@@ -1,0 +1,17 @@
+terraform-provider-lightup
+Copyright (c) 2025-2026 Hari Prasad (https://github.com/hprasad98)
+
+Licensed under the Mozilla Public License 2.0. See the LICENSE file.
+
+This project started from HashiCorp's terraform-provider-scaffolding-framework
+(https://github.com/hashicorp/terraform-provider-scaffolding-framework),
+published under the Mozilla Public License 2.0,
+Copyright (c) 2021 HashiCorp, Inc. Go files based on it carry a
+"Copyright (c) HashiCorp, Inc." notice. The build, lint, release and CI
+configuration, the .gitignore file and examples/README.md are also based on it.
+
+It talks to Lightup through https://github.com/hprasad98/lightup-go.
+
+This is an unofficial project. It is not affiliated with, endorsed by or
+supported by Lightup Data Inc. or HashiCorp, Inc. "Lightup" and "Terraform"
+are trademarks of their owners.
